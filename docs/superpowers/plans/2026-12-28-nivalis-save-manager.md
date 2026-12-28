@@ -6,11 +6,11 @@
 
 ## Tasks
 - [x] Task 1: Repository initialization, docs, and solution scaffolding
-- [ ] Task 2: Core models, `AtomicFileOps`, `ManifestStore`, `SidecarSync`, and `ProfileRepository` (TDD)
-- [ ] Task 3: `AtomicDeltaSyncEngine` with rolling backups and non-save protection (TDD)
-- [ ] Task 4: `AutoSaveClassifier`, `SlotRotator`, `AutoSaveRouter`, and `SimultaneousSyncCoordinator` (TDD)
-- [ ] Task 5: `TriggerPolicy`, cooldown tracker, and deferred 30s save queue (TDD)
-- [ ] Task 6: Plugin config, `NivalisAutoSaveBridge`, `SaveHeaderReader`, `SaveManagerRuntime`, `TriggerCoordinator`, `SaveManagerDriver`, `Plugin.cs`
-- [ ] Task 7: Harmony patches for serialization and the 4 autosave triggers
-- [ ] Task 8: Native UI integration (`MainMenuUI`, `SaveUI`, `LoadUI`) and dark in-game panel (`F8`)
-- [ ] Task 9: README, full test verification, Release build + deploy check
+- [x] Task 2: Core models, `AtomicFileOps`, `ManifestStore`, `SidecarSync`, and `ProfileRepository` (TDD)
+- [x] Task 3: `AtomicDeltaSyncEngine` with rolling backups and non-save protection (TDD)
+- [x] Task 4: `AutoSaveClassifier`, `SlotRotator`, `AutoSaveRouter`, and `SimultaneousSyncCoordinator` (TDD)
+- [x] Task 5: `TriggerPolicy`, cooldown tracker, and deferred 30s save queue (TDD)
+- [x] Task 6: Plugin config, `NivalisAutoSaveBridge`, `SaveHeaderReader`, `SaveManagerRuntime`, `TriggerCoordinator`, `SaveManagerDriver`, `Plugin.cs`
+- [x] Task 7: Harmony patches for serialization and the 4 autosave triggers
+- [x] Task 8: Native UI integration (`MainMenuUI`, `SaveUI`, `LoadUI`) and dark in-game panel (`F8`)
+- [x] Task 9: README, full test verification, Release build + deploy check
