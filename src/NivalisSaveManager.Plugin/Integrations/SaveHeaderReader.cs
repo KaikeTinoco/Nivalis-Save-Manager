@@ -10,8 +10,11 @@ public static class SaveHeaderReader
     {
         try
         {
-            var sm = SerializationManager.Instance;
-            if (sm == null || string.IsNullOrWhiteSpace(saveName))
+            if (!SerializationManager.InstanceNotNull() || string.IsNullOrWhiteSpace(saveName))
+                return null;
+
+            var sm = SerializationManager._instance;
+            if (sm == null)
                 return null;
 
             bool ok = sm.LoadSaveHeader(saveName, out SerializationManager.SaveHeader header, null);

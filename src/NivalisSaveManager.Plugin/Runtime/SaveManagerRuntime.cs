@@ -121,8 +121,11 @@ public sealed class SaveManagerRuntime
     {
         try
         {
-            return VenueManager.Instance != null && PlayerInputManager.Instance != null &&
-                   !IsTitleMenuActive();
+            if (!VenueManager.InstanceNotNull() || !PlayerInputManager.InstanceNotNull() || IsTitleMenuActive())
+                return false;
+
+            var vm = VenueManager._instance;
+            return vm != null && vm.RuntimeVenueDataIsInitialized;
         }
         catch
         {
@@ -151,11 +154,17 @@ public sealed class SaveManagerRuntime
     {
         try
         {
-            var sm = SerializationManager.Instance;
+            if (!SerializationManager.InstanceNotNull())
+                return false;
+
+            var sm = SerializationManager._instance;
             if (sm == null || sm.IsInitializing)
                 return false;
 
-            var input = PlayerInputManager.Instance;
+            if (!PlayerInputManager.InstanceNotNull())
+                return false;
+
+            var input = PlayerInputManager._instance;
             if (input == null)
                 return false;
 
@@ -165,9 +174,12 @@ public sealed class SaveManagerRuntime
             if (input.IsOpeningPauseMenuDisabled)
                 return false;
 
-            var travel = TravelManager.Instance;
-            if (travel != null && travel.IsPlayerTravelling)
-                return false;
+            if (TravelManager.InstanceNotNull())
+            {
+                var travel = TravelManager._instance;
+                if (travel != null && travel.IsPlayerTravelling)
+                    return false;
+            }
 
             var loading = LoadingScreenUI.Instance;
             if (loading != null && loading.gameObject != null && loading.gameObject.activeInHierarchy)
@@ -188,7 +200,10 @@ public sealed class SaveManagerRuntime
     {
         try
         {
-            var sm = SerializationManager.Instance;
+            if (!SerializationManager.InstanceNotNull())
+                return false;
+
+            var sm = SerializationManager._instance;
             if (sm == null)
                 return false;
 
@@ -292,7 +307,10 @@ public sealed class SaveManagerRuntime
     {
         try
         {
-            var sm = SerializationManager.Instance;
+            if (!SerializationManager.InstanceNotNull())
+                return false;
+
+            var sm = SerializationManager._instance;
             if (sm == null)
                 return false;
 

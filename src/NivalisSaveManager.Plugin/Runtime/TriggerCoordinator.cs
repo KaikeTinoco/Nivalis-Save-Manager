@@ -42,6 +42,15 @@ public sealed class TriggerCoordinator
             return;
         _pollAccumulator = 0f;
 
+        if (!_runtime.IsInGameplaySession())
+        {
+            _venueBaselineCaptured = false;
+            _venueWorkingHoursState.Clear();
+            _lastCompletedQuestCount = -1;
+            _knownCompletedQuestGuids.Clear();
+            return;
+        }
+
         PollVenueWorkingHours();
         PollCompletedQuestsFallback();
         ProcessPendingQueue();
@@ -143,8 +152,11 @@ public sealed class TriggerCoordinator
         var result = new List<(string Id, string Name, bool IsStartingVenue)>();
         try
         {
-            var manager = VenueManager.Instance;
-            if (manager == null)
+            if (!VenueManager.InstanceNotNull())
+                return result;
+
+            var manager = VenueManager._instance;
+            if (manager == null || !manager.RuntimeVenueDataIsInitialized)
                 return result;
 
             var list = new Il2CppSystem.Collections.Generic.List<Venue>();
@@ -181,8 +193,15 @@ public sealed class TriggerCoordinator
     {
         try
         {
-            var manager = VenueManager.Instance;
-            if (manager == null)
+            if (!VenueManager.InstanceNotNull())
+            {
+                _venueBaselineCaptured = false;
+                _venueWorkingHoursState.Clear();
+                return;
+            }
+
+            var manager = VenueManager._instance;
+            if (manager == null || !manager.RuntimeVenueDataIsInitialized)
             {
                 _venueBaselineCaptured = false;
                 _venueWorkingHoursState.Clear();
@@ -230,7 +249,14 @@ public sealed class TriggerCoordinator
     {
         try
         {
-            var qm = QuestManager.Instance;
+            if (!QuestManager.InstanceNotNull())
+            {
+                _lastCompletedQuestCount = -1;
+                _knownCompletedQuestGuids.Clear();
+                return;
+            }
+
+            var qm = QuestManager._instance;
             if (qm == null)
             {
                 _lastCompletedQuestCount = -1;
