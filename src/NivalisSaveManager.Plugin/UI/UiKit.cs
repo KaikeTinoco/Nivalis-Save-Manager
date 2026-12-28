@@ -152,11 +152,16 @@ public static class UiKit
         colors.normalColor = Color.white;
         colors.highlightedColor = new Color(1.18f, 1.18f, 1.18f, 1f);
         colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+        colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.45f);
         btn.colors = colors;
         btn.onClick.AddListener((UnityAction)(() => onClick()));
 
-        var tmp = CreateText("Label", go.transform, label, fontSize, textColor, FontStyles.Bold, TextAlignmentOptions.Center);
+        var tmp = CreateText("Label", go.transform, label, fontSize, textColor, FontStyles.Bold, TextAlignmentOptions.Center, wrap: false);
+        tmp.overflowMode = TextOverflowModes.Ellipsis;
         Stretch(tmp.rectTransform, 6f, 6f, 2f, 2f);
+
+        float autoW = Mathf.Max(56f, label.Length * (fontSize * 0.66f) + 28f);
+        SetLayoutSize(go, minW: autoW, prefW: autoW, minH: 30f, prefH: 30f);
         return btn;
     }
 

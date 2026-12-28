@@ -529,9 +529,9 @@ public sealed class SaveManagerPanelController
         var tabTrigLabel = _ui.TabTriggersBtn.GetComponentInChildren<TextMeshProUGUI>();
         if (tabTrigLabel != null) tabTrigLabel.text = $"Triggers ({triggersOn}/4 ON)";
 
-        SetButtonColors(_ui.TabProfilesBtn, _state.ActiveTab == 0 ? _theme.AccentDim : _theme.BgButton);
-        SetButtonColors(_ui.TabAutoSaveBtn, _state.ActiveTab == 1 ? _theme.AccentDim : _theme.BgButton);
-        SetButtonColors(_ui.TabTriggersBtn, _state.ActiveTab == 2 ? _theme.AccentDim : _theme.BgButton);
+        SetButtonColors(_ui.TabProfilesBtn, _state.ActiveTab == 0 ? _theme.AccentDim : _theme.BgButton, _state.ActiveTab == 0);
+        SetButtonColors(_ui.TabAutoSaveBtn, _state.ActiveTab == 1 ? _theme.AccentDim : _theme.BgButton, _state.ActiveTab == 1);
+        SetButtonColors(_ui.TabTriggersBtn, _state.ActiveTab == 2 ? _theme.AccentDim : _theme.BgButton, _state.ActiveTab == 2);
 
         _ui.TabProfilesRoot.SetActive(_state.ActiveTab == 0);
         _ui.TabAutoSaveRoot.SetActive(_state.ActiveTab == 1);
@@ -623,9 +623,9 @@ public sealed class SaveManagerPanelController
         _ui.ActivateProfileBtn.interactable = !selectedIsActive;
         _ui.DeleteProfileBtn.interactable = !selectedIsActive && profiles.Count > 1;
 
-        SetButtonColors(_ui.FilterAllBtn, _saveFilter == 0 ? _theme.AccentDim : _theme.BgButton);
-        SetButtonColors(_ui.FilterManualBtn, _saveFilter == 1 ? _theme.AccentDim : _theme.BgButton);
-        SetButtonColors(_ui.FilterAutoBtn, _saveFilter == 2 ? _theme.AccentDim : _theme.BgButton);
+        SetButtonColors(_ui.FilterAllBtn, _saveFilter == 0 ? _theme.AccentDim : _theme.BgButton, _saveFilter == 0);
+        SetButtonColors(_ui.FilterManualBtn, _saveFilter == 1 ? _theme.AccentDim : _theme.BgButton, _saveFilter == 1);
+        SetButtonColors(_ui.FilterAutoBtn, _saveFilter == 2 ? _theme.AccentDim : _theme.BgButton, _saveFilter == 2);
 
         UiKit.ClearChildren(_ui.SaveListScroll.Content);
 
@@ -728,28 +728,37 @@ public sealed class SaveManagerPanelController
         UiKit.CreateText("NasStatus", nasCard.transform, _runtime.NasBridge.StatusSummary, 13f,
             _runtime.NasBridge.IsInstalled ? _theme.Good : _theme.TextSecondary, wrap: true);
 
-        // Target Profile Card
+        // Target Profile Card (chunked into rows of 4 buttons max)
         var targetCard = CreateSectionCard(content, "Perfil de Destino dos AutoSaves");
-        var targetRow = CreateHorizontalRow(targetCard.transform);
+        var targetButtons = new List<(string Name, string Label, bool Active, Action OnClick)>();
         bool followActive = string.IsNullOrWhiteSpace(manifest.AutoSaveTargetProfileId);
-        UiKit.CreateButton("FollowActive", targetRow.transform, followActive ? "[x] Seguir Perfil Ativo" : "[ ] Seguir Perfil Ativo",
-            followActive ? _theme.AccentDim : _theme.BgButton, _theme.TextPrimary, 12f, () =>
-            {
-                Manifest m = _runtime.GetManifest();
-                m.AutoSaveTargetProfileId = null;
-                _runtime.SaveManifest(m);
-            });
+        targetButtons.Add(("FollowActive", followActive ? "[x] Seguir Perfil Ativo" : "[ ] Seguir Perfil Ativo", followActive, () =>
+        {
+            Manifest m = _runtime.GetManifest();
+            m.AutoSaveTargetProfileId = null;
+            _runtime.SaveManifest(m);
+        }));
         foreach (ProfileMetadata prof in _runtime.Repository.ListProfiles())
         {
             string pId = prof.Id;
             bool isTarget = string.Equals(manifest.AutoSaveTargetProfileId, pId, StringComparison.OrdinalIgnoreCase);
-            UiKit.CreateButton($"Target_{pId}", targetRow.transform, isTarget ? $"[x] {prof.DisplayName}" : prof.DisplayName,
-                isTarget ? _theme.AccentDim : _theme.BgButton, _theme.TextPrimary, 12f, () =>
-                {
-                    Manifest m = _runtime.GetManifest();
-                    m.AutoSaveTargetProfileId = pId;
-                    _runtime.SaveManifest(m);
-                });
+            targetButtons.Add(($"Target_{pId}", isTarget ? $"[x] {prof.DisplayName}" : prof.DisplayName, isTarget, () =>
+            {
+                Manifest m = _runtime.GetManifest();
+                m.AutoSaveTargetProfileId = pId;
+                _runtime.SaveManifest(m);
+            }));
+        }
+
+        for (int i = 0; i < targetButtons.Count; i += 4)
+        {
+            var row = CreateHorizontalRow(targetCard.transform);
+            for (int j = i; j < Math.Min(i + 4, targetButtons.Count); j++)
+            {
+                var item = targetButtons[j];
+                UiKit.CreateButton(item.Name, row.transform, item.Label,
+                    item.Active ? _theme.AccentDim : _theme.BgButton, _theme.TextPrimary, 12f, item.OnClick);
+            }
         }
 
         // Custom Directory + Steam Cloud Toggle
@@ -759,7 +768,7 @@ public sealed class SaveManagerPanelController
             12f, _theme.TextMuted, wrap: true);
         var cloudRow = CreateHorizontalRow(dirCard.transform);
         bool cloudOn = _config.SteamCloudCompatibleMirror.Value;
-        UiKit.CreateButton("CloudToggle", cloudRow.transform,
+        var cloudBtn = UiKit.CreateButton("CloudToggle", cloudRow.transform,
             cloudOn ? "Steam Cloud Mirror: ON (Saves na pasta do jogo)" : "Steam Cloud Mirror: OFF (Offline / Isolado)",
             cloudOn ? _theme.Warning : _theme.Good,
             new Color(0.06f, 0.08f, 0.09f, 1f), 12f, () =>
@@ -768,6 +777,7 @@ public sealed class SaveManagerPanelController
                 ShowToast("Modo Steam Cloud alterado. Reinicie o jogo para aplicar novo diretório base.");
                 _dirty = true;
             });
+        UiKit.SetLayoutSize(cloudBtn.gameObject, minW: 390f, prefW: 390f, minH: 32f, prefH: 32f);
 
         var dirInput = UiKit.CreateInputField("CustomAutoDir", dirCard.transform, _config.AutoSaveCustomDirectory.Value,
             "Pasta custom de autosaves (vazio = pasta do perfil)", _theme);
@@ -826,7 +836,8 @@ public sealed class SaveManagerPanelController
             _config.MaxAutoSaveSlotsPerProfile.Value = Math.Max(1, _config.MaxAutoSaveSlotsPerProfile.Value - 1);
             _runtime.RefreshSettingsFromConfig();
         });
-        UiKit.CreateText("SlotVal", optRow.transform, $"Máx autosaves/perfil: {_config.MaxAutoSaveSlotsPerProfile.Value}", 13f, _theme.TextPrimary, FontStyles.Bold, TextAlignmentOptions.Center);
+        var slotVal = UiKit.CreateText("SlotVal", optRow.transform, $"Máx autosaves/perfil: {_config.MaxAutoSaveSlotsPerProfile.Value}", 13f, _theme.TextPrimary, FontStyles.Bold, TextAlignmentOptions.Center);
+        UiKit.SetLayoutSize(slotVal.gameObject, minW: 205f, prefW: 205f);
         UiKit.CreateButton("SlotInc", optRow.transform, "+ Slot", _theme.BgButton, _theme.TextPrimary, 12f, () =>
         {
             _config.MaxAutoSaveSlotsPerProfile.Value = Math.Min(20, _config.MaxAutoSaveSlotsPerProfile.Value + 1);
@@ -840,6 +851,10 @@ public sealed class SaveManagerPanelController
                 _config.MirrorAutoSavesToGameRoot.Value = !_config.MirrorAutoSavesToGameRoot.Value;
                 _runtime.RefreshSettingsFromConfig();
             });
+
+        var autoContentRt = content.TryCast<RectTransform>();
+        if (autoContentRt != null)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(autoContentRt);
     }
 
     private void RefreshTriggersTab()
@@ -893,28 +908,33 @@ public sealed class SaveManagerPanelController
 
         var currentWatched = _config.BuildTriggerSettings().WatchedVenues;
         var playerVenues = _runtime.TriggerCoordinator.GetPlayerVenues();
-        var venueListRow = CreateHorizontalRow(vCard.transform);
         if (playerVenues.Count == 0)
         {
-            UiKit.CreateText("VenuesHint", venueListRow.transform,
+            var venueHintRow = CreateHorizontalRow(vCard.transform);
+            UiKit.CreateText("VenuesHint", venueHintRow.transform,
                 $"Venues salvas na config: {_config.WatchedVenuesCsv.Value} (carregue um save para ver a lista dinâmica).",
                 11f, _theme.TextMuted, wrap: true);
         }
         else
         {
-            foreach (var v in playerVenues)
+            for (int i = 0; i < playerVenues.Count; i += 4)
             {
-                string vName = v.Name;
-                bool active = currentWatched.Contains(vName) || (v.IsStartingVenue && currentWatched.Contains("Ramen Noir"));
-                UiKit.CreateButton($"V_{v.Id}", venueListRow.transform, active ? $"[x] {vName}" : vName,
-                    active ? _theme.AccentDim : _theme.BgButton, _theme.TextPrimary, 12f, () =>
-                    {
-                        var set = _config.BuildTriggerSettings().WatchedVenues;
-                        if (set.Contains(vName)) set.Remove(vName);
-                        else set.Add(vName);
-                        _config.SetWatchedVenues(set);
-                        _runtime.RefreshSettingsFromConfig();
-                    });
+                var venueListRow = CreateHorizontalRow(vCard.transform);
+                for (int j = i; j < Math.Min(i + 4, playerVenues.Count); j++)
+                {
+                    var v = playerVenues[j];
+                    string vName = v.Name;
+                    bool active = currentWatched.Contains(vName) || (v.IsStartingVenue && currentWatched.Contains("Ramen Noir"));
+                    UiKit.CreateButton($"V_{v.Id}", venueListRow.transform, active ? $"[x] {vName}" : vName,
+                        active ? _theme.AccentDim : _theme.BgButton, _theme.TextPrimary, 12f, () =>
+                        {
+                            var set = _config.BuildTriggerSettings().WatchedVenues;
+                            if (set.Contains(vName)) set.Remove(vName);
+                            else set.Add(vName);
+                            _config.SetWatchedVenues(set);
+                            _runtime.RefreshSettingsFromConfig();
+                        });
+                }
             }
         }
 
@@ -948,6 +968,10 @@ public sealed class SaveManagerPanelController
         UiKit.CreateText("RegHint", rCard.transform,
             $"Modo efetivo: {effective} (NivalisAutoSave.SaveBeforeTravel = {(_runtime.NasBridge.SaveBeforeTravel ? "ON" : "OFF")})",
             11f, _theme.TextMuted);
+
+        var trigContentRt = content.TryCast<RectTransform>();
+        if (trigContentRt != null)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(trigContentRt);
     }
 
     private GameObject CreateSectionCard(Transform parent, string title)
@@ -1024,9 +1048,12 @@ public sealed class SaveManagerPanelController
         return row;
     }
 
-    private void SetButtonColors(Button btn, Color bg)
+    private void SetButtonColors(Button btn, Color bg, bool isActive = true)
     {
-        if (btn.targetGraphic is Image img) img.color = bg;
+        var img = btn.GetComponent<Image>();
+        if (img != null) img.color = bg;
+        var lbl = btn.GetComponentInChildren<TextMeshProUGUI>();
+        if (lbl != null) lbl.color = isActive ? _theme.TextPrimary : _theme.TextSecondary;
     }
 
     private Sprite? GetCachedThumb(string pngPath)

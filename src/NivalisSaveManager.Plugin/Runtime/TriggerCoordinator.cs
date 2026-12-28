@@ -16,11 +16,13 @@ public sealed class TriggerCoordinator
     private readonly NivalisAutoSaveBridge _nasBridge;
 
     private float _pollAccumulator;
+    private float _slowPollAccumulator;
     private DateTime? _dialogueStartUtc;
     private string? _lastLocationKey;
     private int _lastCompletedQuestCount = -1;
     private readonly HashSet<string> _knownCompletedQuestGuids = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, bool> _venueWorkingHoursState = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<IntPtr, (string Id, string Name, bool PlayerOwned)> _venueMetaCache = new();
     private bool _venueBaselineCaptured;
 
     public TriggerCoordinator(
@@ -37,7 +39,10 @@ public sealed class TriggerCoordinator
 
     public void Tick()
     {
-        _pollAccumulator += UnityEngine.Time.unscaledDeltaTime;
+        float dt = UnityEngine.Time.unscaledDeltaTime;
+        _pollAccumulator += dt;
+        _slowPollAccumulator += dt;
+
         if (_pollAccumulator < 0.25f)
             return;
         _pollAccumulator = 0f;
@@ -46,14 +51,24 @@ public sealed class TriggerCoordinator
         {
             _venueBaselineCaptured = false;
             _venueWorkingHoursState.Clear();
+            _venueMetaCache.Clear();
             _lastCompletedQuestCount = -1;
             _knownCompletedQuestGuids.Clear();
+            _slowPollAccumulator = 0f;
             return;
         }
 
-        PollVenueWorkingHours();
-        PollCompletedQuestsFallback();
-        ProcessPendingQueue();
+        if (_policy.PendingCount > 0)
+        {
+            ProcessPendingQueue();
+        }
+
+        if (_slowPollAccumulator >= 1.0f)
+        {
+            _slowPollAccumulator = 0f;
+            PollVenueWorkingHours();
+            PollCompletedQuestsFallback();
+        }
     }
 
     public void OnQuestCompleted(string? questGuid, string? questTitle)
@@ -219,9 +234,29 @@ public sealed class TriggerCoordinator
                 bool isOpenNow = iter.Current.Value;
                 if (venue == null) continue;
 
-                string id = SafeVenueId(venue);
-                string name = SafeVenueName(venue);
-                bool playerOwned = SafeIsPlayerOwned(manager, venue);
+                IntPtr ptr = venue.Pointer;
+                if (!_venueMetaCache.TryGetValue(ptr, out var meta))
+                {
+                    meta = (SafeVenueId(venue), SafeVenueName(venue), SafeIsPlayerOwned(manager, venue));
+                    _venueMetaCache[ptr] = meta;
+                }
+                else
+                {
+                    // Refresh ownership only if previously false (player may buy a venue later)
+                    if (!meta.PlayerOwned)
+                    {
+                        bool ownedNow = SafeIsPlayerOwned(manager, venue);
+                        if (ownedNow)
+                        {
+                            meta = (meta.Id, meta.Name, true);
+                            _venueMetaCache[ptr] = meta;
+                        }
+                    }
+                }
+
+                string id = meta.Id;
+                string name = meta.Name;
+                bool playerOwned = meta.PlayerOwned;
 
                 if (_venueBaselineCaptured && _venueWorkingHoursState.TryGetValue(id, out bool wasOpen))
                 {

@@ -133,16 +133,29 @@ public sealed class SaveManagerRuntime
         }
     }
 
+    private static readonly List<MainMenuUI> _knownTitleMenus = new();
+
+    public static void RegisterMainMenu(MainMenuUI? menu)
+    {
+        if (menu == null) return;
+        _knownTitleMenus.RemoveAll(m => m == null);
+        if (menu.title && !_knownTitleMenus.Contains(menu))
+            _knownTitleMenus.Add(menu);
+    }
+
     public static bool IsTitleMenuActive()
     {
         try
         {
-            var menus = UnityEngine.Object.FindObjectsOfType<MainMenuUI>();
-            if (menus == null) return false;
-            for (int i = 0; i < menus.Length; i++)
+            for (int i = _knownTitleMenus.Count - 1; i >= 0; i--)
             {
-                var m = menus[i];
-                if (m != null && m.title && m.gameObject.activeInHierarchy)
+                var m = _knownTitleMenus[i];
+                if (m == null)
+                {
+                    _knownTitleMenus.RemoveAt(i);
+                    continue;
+                }
+                if (m.title && m.gameObject != null && m.gameObject.activeInHierarchy)
                     return true;
             }
         }
