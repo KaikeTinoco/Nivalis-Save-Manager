@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <NivalisGameDir Condition="'$(NIVALIS_GAME_DIR)' != ''">$(NIVALIS_GAME_DIR)</NivalisGameDir>
+    <NivalisGameDir Condition="'$(NIVALIS_GAME_DIR)' == '' and '$(OS)' != 'Windows_NT'">$(HOME)/.local/share/Steam/steamapps/common/Nivalis Nights</NivalisGameDir>
+    <NivalisGameDir Condition="'$(NIVALIS_GAME_DIR)' == '' and '$(OS)' == 'Windows_NT'">C:\Program Files (x86)\Steam\steamapps\common\Nivalis Nights</NivalisGameDir>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+dist/
+*.zip
+.env
+.env.*
+*.cfg
+*.nsm.tmp
